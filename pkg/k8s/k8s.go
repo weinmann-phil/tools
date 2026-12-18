@@ -18,6 +18,7 @@ import (
 	"github.com/kagent-dev/tools/internal/commands"
 	"github.com/kagent-dev/tools/internal/logger"
 	mcp "github.com/kagent-dev/tools/internal/mcp"
+	"github.com/kagent-dev/tools/internal/redact"
 	"github.com/kagent-dev/tools/internal/security"
 	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
@@ -843,7 +844,14 @@ func (k *K8sTool) runKubectlCommand(ctx context.Context, headers http.Header, ar
 	}
 	output, err := builder.Execute(ctx)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		// The command's merged output (kubectl writes errors such as the
+		// full admission-denial text to stderr) is what a caller needs to
+		// report what happened verbatim; append it to the error result.
+		msg := err.Error()
+		if s := redact.String(strings.TrimSpace(string(output))); s != "" {
+			msg += "\n" + s
+		}
+		return mcp.NewToolResultError(msg), nil
 	}
 	return mcp.NewToolResultText(output), nil
 }
@@ -863,7 +871,14 @@ func (k *K8sTool) runKubectlCommandWithTimeout(ctx context.Context, headers http
 	}
 	output, err := builder.Execute(ctx)
 	if err != nil {
-		return mcp.NewToolResultError(err.Error()), nil
+		// The command's merged output (kubectl writes errors such as the
+		// full admission-denial text to stderr) is what a caller needs to
+		// report what happened verbatim; append it to the error result.
+		msg := err.Error()
+		if s := redact.String(strings.TrimSpace(string(output))); s != "" {
+			msg += "\n" + s
+		}
+		return mcp.NewToolResultError(msg), nil
 	}
 	return mcp.NewToolResultText(output), nil
 }
