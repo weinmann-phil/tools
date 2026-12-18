@@ -345,7 +345,10 @@ func (cb *CommandBuilder) Execute(ctx context.Context) (string, error) {
 	result, err := cb.executeCommand(ctx, command, args)
 	if err != nil {
 		telemetry.RecordError(span, err, "Command execution failed")
-		return "", err
+		// Propagate the captured output: on failure it carries the command's
+		// error text (kubectl prints e.g. admission denials to stderr), which
+		// callers need to report what happened verbatim.
+		return result, err
 	}
 
 	telemetry.RecordSuccess(span, "Command executed successfully")
@@ -403,7 +406,8 @@ func (cb *CommandBuilder) executeWithCache(ctx context.Context, command string, 
 			"cache_key", cacheKey,
 			"error", err,
 		)
-		return "", err
+		// See Execute: propagate the captured error output to callers.
+		return result, err
 	}
 
 	telemetry.RecordSuccess(span, "Cached command executed successfully")
